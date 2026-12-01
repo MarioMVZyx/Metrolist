@@ -111,7 +111,7 @@ Player lyric captions have a separate alignment setting, centered by default. Th
 
 ## Themes
 
-Android uses a fixed charcoal dark palette with green accents; wallpaper, system dynamic colors, album art and theme palette preferences do not change app colors. Desktop and iOS retain their existing theme and palette settings. Player action groups use Screen blending over non-solid dark backgrounds and SrcOver in light mode or over solid backgrounds. Filled player controls pair surface-variant containers with on-surface-variant icons, including over artwork in light mode.
+Android uses a fixed near-black and burgundy palette; wallpaper, system dynamic colors, album art and theme palette preferences do not change app colors. Desktop and iOS retain their existing theme and palette settings. The Android expressive mini-player omits its animated neon border and artwork glow to avoid continuous rendering work. Player action groups use Screen blending over non-solid dark backgrounds and SrcOver in light mode or over solid backgrounds. Filled player controls pair surface-variant containers with on-surface-variant icons, including over artwork in light mode.
 
 Android status-bar icons follow the full player's foreground contrast while the player is visible. Collapsing the player, entering picture-in-picture or pausing the activity releases its override, so the app theme and artist header control the icons again.
 

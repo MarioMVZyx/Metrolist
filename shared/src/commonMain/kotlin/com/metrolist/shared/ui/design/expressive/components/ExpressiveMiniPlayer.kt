@@ -140,6 +140,7 @@ fun ExpressiveMiniPlayer(
     onDpadExpand: () -> Unit = onExpand,
     playbackActionLabel: String? = null,
     playbackActionIcon: ImageVector? = null,
+    showNeonBorder: Boolean = true,
 ) {
     val settings = Settings.shared
     val buttons = settings.expressiveMiniPlayerButtons
@@ -162,27 +163,31 @@ fun ExpressiveMiniPlayer(
     var dragOffsetX by remember { mutableFloatStateOf(0f) }
     val playLabel = playbackActionLabel ?: stringResource(if (isPlaying) Res.string.pause else Res.string.play)
     var isFocused by remember { mutableStateOf(false) }
-    val motionTransition = rememberInfiniteTransition(label = "expressiveMiniPlayerNeon")
-    val neonPulse by motionTransition.animateFloat(
-        initialValue = 0.72f,
-        targetValue = 1f,
-        animationSpec =
-            infiniteRepeatable(
-                animation = tween(durationMillis = 2_400, easing = FastOutSlowInEasing),
-                repeatMode = RepeatMode.Reverse,
-            ),
-        label = "expressiveMiniPlayerNeonPulse",
-    )
-    val neonOrbit by motionTransition.animateFloat(
-        initialValue = 0f,
-        targetValue = 1f,
-        animationSpec =
-            infiniteRepeatable(
-                animation = tween(durationMillis = 5_600, easing = FastOutSlowInEasing),
-                repeatMode = RepeatMode.Reverse,
-            ),
-        label = "expressiveMiniPlayerNeonOrbit",
-    )
+    val motionTransition = if (showNeonBorder) rememberInfiniteTransition(label = "expressiveMiniPlayerNeon") else null
+    val neonPulseState =
+        motionTransition?.animateFloat(
+            initialValue = 0.72f,
+            targetValue = 1f,
+            animationSpec =
+                infiniteRepeatable(
+                    animation = tween(durationMillis = 2_400, easing = FastOutSlowInEasing),
+                    repeatMode = RepeatMode.Reverse,
+                ),
+            label = "expressiveMiniPlayerNeonPulse",
+        ) ?: remember { mutableFloatStateOf(1f) }
+    val neonOrbitState =
+        motionTransition?.animateFloat(
+            initialValue = 0f,
+            targetValue = 1f,
+            animationSpec =
+                infiniteRepeatable(
+                    animation = tween(durationMillis = 5_600, easing = FastOutSlowInEasing),
+                    repeatMode = RepeatMode.Reverse,
+                ),
+            label = "expressiveMiniPlayerNeonOrbit",
+        ) ?: remember { mutableFloatStateOf(0f) }
+    val neonPulse by neonPulseState
+    val neonOrbit by neonOrbitState
     val neonCyan = Color(0xFF35F1FF)
     val neonPurple = Color(0xFFC85AFF)
     val neonBorder =
@@ -207,10 +212,16 @@ fun ExpressiveMiniPlayer(
                         false
                     }
                 }.height(ExpressiveMiniPlayerHeight)
-                .border(
-                    width = 1.dp,
-                    brush = neonBorder,
-                    shape = CircleShape,
+                .then(
+                    if (showNeonBorder) {
+                        Modifier.border(
+                            width = 1.dp,
+                            brush = neonBorder,
+                            shape = CircleShape,
+                        )
+                    } else {
+                        Modifier
+                    },
                 )
                 .graphicsLayer {
                     translationX = dragOffsetX
@@ -265,28 +276,42 @@ fun ExpressiveMiniPlayer(
                         .graphicsLayer {
                             alpha = if (isPlaying && active) 0.22f else 0.10f
                         }.drawBehind {
-                            val orbitX = size.width * (0.52f + neonOrbit * 0.36f)
-                            val orbitY = size.height * (0.18f + neonPulse * 0.12f)
-                            drawCircle(
-                                brush =
-                                    Brush.radialGradient(
-                                        colors = listOf(neonCyan.copy(alpha = neonPulse), Color.Transparent),
-                                        center = Offset(orbitX, orbitY),
-                                        radius = size.height * 1.35f,
-                                    ),
-                                radius = size.height * 1.35f,
-                                center = Offset(orbitX, orbitY),
-                            )
-                            drawCircle(
-                                brush =
-                                    Brush.radialGradient(
-                                        colors = listOf(neonPurple.copy(alpha = neonPulse * 0.68f), Color.Transparent),
-                                        center = Offset(size.width * (0.88f - neonOrbit * 0.22f), size.height * 0.9f),
-                                        radius = size.height,
-                                    ),
-                                radius = size.height,
-                                center = Offset(size.width * (0.88f - neonOrbit * 0.22f), size.height * 0.9f),
-                            )
+                            if (showNeonBorder) {
+                                val orbitX = size.width * (0.52f + neonOrbit * 0.36f)
+                                val orbitY = size.height * (0.18f + neonPulse * 0.12f)
+                                drawCircle(
+                                    brush =
+                                        Brush.radialGradient(
+                                            colors = listOf(neonCyan.copy(alpha = neonPulse), Color.Transparent),
+                                            center = Offset(orbitX, orbitY),
+                                            radius = size.height * 1.35f,
+                                        ),
+                                    radius = size.height * 1.35f,
+                                    center = Offset(orbitX, orbitY),
+                                )
+                                drawCircle(
+                                    brush =
+                                        Brush.radialGradient(
+                                            colors =
+                                                listOf(
+                                                    neonPurple.copy(alpha = neonPulse * 0.68f),
+                                                    Color.Transparent,
+                                                ),
+                                            center =
+                                                Offset(
+                                                    size.width * (0.88f - neonOrbit * 0.22f),
+                                                    size.height * 0.9f,
+                                                ),
+                                            radius = size.height,
+                                        ),
+                                    radius = size.height,
+                                    center =
+                                        Offset(
+                                            size.width * (0.88f - neonOrbit * 0.22f),
+                                            size.height * 0.9f,
+                                        ),
+                                )
+                            }
                         },
             )
             Row(

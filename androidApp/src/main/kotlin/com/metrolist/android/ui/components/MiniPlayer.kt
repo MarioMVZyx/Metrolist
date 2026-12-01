@@ -436,6 +436,7 @@ fun MiniPlayer(
                     } else {
                         null
                     },
+                showNeonBorder = false,
                 swipeEnabled = false,
                 progress = { progress.value },
                 progressAvailable = !isLive && duration > 0L,
