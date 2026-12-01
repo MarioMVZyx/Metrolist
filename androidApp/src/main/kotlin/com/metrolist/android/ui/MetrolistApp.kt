@@ -421,6 +421,7 @@ fun MetrolistApp(
 
     Settings.shared.systemInDarkTheme = isSystemInDarkTheme()
     val darkTheme = true
+    val pureBlack = false
 
     val coroutineScope = rememberCoroutineScope()
     LaunchedEffect(authManager) {
