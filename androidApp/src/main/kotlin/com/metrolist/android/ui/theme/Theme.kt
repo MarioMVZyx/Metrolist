@@ -12,9 +12,11 @@ import android.graphics.drawable.ColorDrawable
 import android.os.Build
 import androidx.annotation.RequiresApi
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialExpressiveTheme
 import androidx.compose.material3.MotionScheme
+import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
@@ -52,6 +54,42 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import timber.log.Timber
 
+internal val ZyXDarkColorScheme =
+    darkColorScheme(
+        primary = Color(0xFF1ED760),
+        onPrimary = Color(0xFF00210A),
+        primaryContainer = Color(0xFF00531B),
+        onPrimaryContainer = Color(0xFF8CFFA2),
+        secondary = Color(0xFFB3B3B3),
+        onSecondary = Color(0xFF1B1B1B),
+        secondaryContainer = Color(0xFF383838),
+        onSecondaryContainer = Color(0xFFE6E6E6),
+        tertiary = Color(0xFF9FCBB8),
+        onTertiary = Color(0xFF00382A),
+        tertiaryContainer = Color(0xFF1D4F3E),
+        onTertiaryContainer = Color(0xFFBBEED6),
+        background = Color(0xFF121212),
+        onBackground = Color(0xFFE6E6E6),
+        surface = Color(0xFF121212),
+        onSurface = Color(0xFFE6E6E6),
+        surfaceVariant = Color(0xFF282828),
+        onSurfaceVariant = Color(0xFFB3B3B3),
+        surfaceTint = Color(0xFF1ED760),
+        inverseSurface = Color(0xFFE6E6E6),
+        inverseOnSurface = Color(0xFF303030),
+        inversePrimary = Color(0xFF146C2E),
+        outline = Color(0xFF777777),
+        outlineVariant = Color(0xFF444444),
+        scrim = Color.Black,
+        surfaceBright = Color(0xFF2C2C2C),
+        surfaceDim = Color(0xFF121212),
+        surfaceContainerLowest = Color(0xFF0A0A0A),
+        surfaceContainerLow = Color(0xFF181818),
+        surfaceContainer = Color(0xFF1F1F1F),
+        surfaceContainerHigh = Color(0xFF252525),
+        surfaceContainerHighest = Color(0xFF2A2A2A),
+    )
+
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun MetrolistTheme(
@@ -59,6 +97,7 @@ fun MetrolistTheme(
     pureBlack: Boolean = false,
     themeColor: Color = DefaultThemeColor,
     dynamicColor: Boolean = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S,
+    fixedColorScheme: ColorScheme? = null,
     content: @Composable () -> Unit,
 ) {
     val context = LocalContext.current
@@ -80,41 +119,45 @@ fun MetrolistTheme(
     val contrast = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) rememberSystemContrast(context) else 0f
 
     val baseColorScheme =
-        if (useSystemDynamicColor) {
-            val configuration = LocalConfiguration.current
-            val wallpaperSeed = colorResource(android.R.color.system_accent1_500)
-            remember(context, configuration, darkTheme, contrast, paletteStyle, wallpaperSeed) {
-                val generated = { themeColorScheme(wallpaperSeed, darkTheme, paletteStyle, contrast.toDouble()) }
-                if (paletteStyle == ThemePaletteStyle.TONAL_SPOT) {
-                    systemDynamicColorScheme(context, darkTheme).orIfIllegible(darkTheme) {
-                        Timber.w("System dynamic colors are illegible on %s; generating from the wallpaper seed", Build.MANUFACTURER)
+        fixedColorScheme
+            ?: if (useSystemDynamicColor) {
+                val configuration = LocalConfiguration.current
+                val wallpaperSeed = colorResource(android.R.color.system_accent1_500)
+                remember(context, configuration, darkTheme, contrast, paletteStyle, wallpaperSeed) {
+                    val generated = { themeColorScheme(wallpaperSeed, darkTheme, paletteStyle, contrast.toDouble()) }
+                    if (paletteStyle == ThemePaletteStyle.TONAL_SPOT) {
+                        systemDynamicColorScheme(context, darkTheme).orIfIllegible(darkTheme) {
+                            Timber.w(
+                                "System dynamic colors are illegible on %s; generating from the wallpaper seed",
+                                Build.MANUFACTURER,
+                            )
+                            generated()
+                        }
+                    } else {
                         generated()
                     }
-                } else {
-                    generated()
+                }
+            } else {
+                val generateScheme = {
+                    themeColorScheme(themeColor, darkTheme, paletteStyle, contrast.toDouble())
+                }
+                key(darkTheme, contrast) {
+                    val initial = remember { (themeColor to paletteStyle) to generateScheme() }
+                    val scheme by produceState(
+                        initialValue = initial.second,
+                        key1 = themeColor,
+                        key2 = paletteStyle,
+                    ) {
+                        value =
+                            if (initial.first == (themeColor to paletteStyle)) {
+                                initial.second
+                            } else {
+                                withContext(Dispatchers.Default) { generateScheme() }
+                            }
+                    }
+                    scheme
                 }
             }
-        } else {
-            val generateScheme = {
-                themeColorScheme(themeColor, darkTheme, paletteStyle, contrast.toDouble())
-            }
-            key(darkTheme, contrast) {
-                val initial = remember { (themeColor to paletteStyle) to generateScheme() }
-                val scheme by produceState(
-                    initialValue = initial.second,
-                    key1 = themeColor,
-                    key2 = paletteStyle,
-                ) {
-                    value =
-                        if (initial.first == (themeColor to paletteStyle)) {
-                            initial.second
-                        } else {
-                            withContext(Dispatchers.Default) { generateScheme() }
-                        }
-                }
-                scheme
-            }
-        }
 
     val colorScheme =
         remember(baseColorScheme, pureBlack, darkTheme) {

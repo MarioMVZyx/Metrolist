@@ -120,20 +120,22 @@ internal fun SettingsUiRegistryBuilder.registerAppearanceSettings(host: SharedSe
                 ) { settings.matugenTheme = it }
             }
             val matugenActive = host.platform == SettingsPlatform.DESKTOP && settings.matugenTheme
-            switch(
-                id = "materialYou",
-                title = stringResource(Res.string.material_you),
-                description = stringResource(Res.string.material_you_description),
-                checked = settings.materialYouEnabled,
-                enabled = !matugenActive,
-            ) { settings.materialYouEnabled = it }
+            if (host.platform != SettingsPlatform.ANDROID) {
+                switch(
+                    id = "materialYou",
+                    title = stringResource(Res.string.material_you),
+                    description = stringResource(Res.string.material_you_description),
+                    checked = settings.materialYouEnabled,
+                    enabled = !matugenActive,
+                ) { settings.materialYouEnabled = it }
+            }
             switch(
                 id = "uiEnhancements",
                 title = stringResource(Res.string.ui_enhancements),
                 description = stringResource(Res.string.ui_enhancements_description),
                 checked = settings.uiEnhancements,
             ) { settings.uiEnhancements = it }
-            if (!settings.materialYouEnabled && !matugenActive) {
+            if (host.platform != SettingsPlatform.ANDROID && !settings.materialYouEnabled && !matugenActive) {
                 custom(
                     id = "themeColor",
                     title = stringResource(Res.string.settings_theme_color),
@@ -150,22 +152,24 @@ internal fun SettingsUiRegistryBuilder.registerAppearanceSettings(host: SharedSe
                     )
                 }
             }
-            switch(
-                id = "dynamicTheme",
-                title = stringResource(Res.string.song_artwork_colors),
-                description = stringResource(Res.string.song_artwork_colors_description),
-                checked = settings.dynamicTheme,
-                enabled = settings.materialYouEnabled && !matugenActive,
-            ) { settings.dynamicTheme = it }
-            choice(
-                id = "paletteStyle",
-                title = stringResource(Res.string.theme_palette_style),
-                valueLabel = selectedPalette,
-                choices = paletteChoices,
-                selectedChoiceId = settings.themePaletteStyle.name,
-                description = stringResource(Res.string.settings_palette_style_summary),
-                enabled = !matugenActive,
-            ) { settings.themePaletteStyle = ThemePaletteStyle.valueOf(it) }
+            if (host.platform != SettingsPlatform.ANDROID) {
+                switch(
+                    id = "dynamicTheme",
+                    title = stringResource(Res.string.song_artwork_colors),
+                    description = stringResource(Res.string.song_artwork_colors_description),
+                    checked = settings.dynamicTheme,
+                    enabled = settings.materialYouEnabled && !matugenActive,
+                ) { settings.dynamicTheme = it }
+                choice(
+                    id = "paletteStyle",
+                    title = stringResource(Res.string.theme_palette_style),
+                    valueLabel = selectedPalette,
+                    choices = paletteChoices,
+                    selectedChoiceId = settings.themePaletteStyle.name,
+                    description = stringResource(Res.string.settings_palette_style_summary),
+                    enabled = !matugenActive,
+                ) { settings.themePaletteStyle = ThemePaletteStyle.valueOf(it) }
+            }
             if (SettingsPageId.FONTS in host.availablePages) {
                 navigation(
                     id = "fonts",
