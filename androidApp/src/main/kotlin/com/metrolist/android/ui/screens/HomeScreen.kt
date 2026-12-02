@@ -277,6 +277,7 @@ fun HomeScreen(
             isPlaying = isPlaying,
             isLandscape = isLandscape,
             speedDialSurpriseAtEndOfFirstPage = true,
+            brandStyle = true,
             listState = listState,
             contentPadding =
                 PaddingValues(
@@ -402,7 +403,7 @@ fun HomeScreen(
                 ) {
                     SmallFloatingActionButton(
                         onClick = onNavigateToRecognition,
-                        shape = RoundedCornerShape(8.dp),
+                        shape = RoundedCornerShape(14.dp),
                         containerColor = MaterialTheme.colorScheme.primaryContainer,
                         contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
                     ) {
@@ -413,7 +414,7 @@ fun HomeScreen(
                     }
                     FloatingActionButton(
                         onClick = ::shuffleHomeContent,
-                        shape = RoundedCornerShape(12.dp),
+                        shape = RoundedCornerShape(18.dp),
                     ) {
                         Icon(
                             imageVector = MetrolistIcons.Rounded.Shuffle,

@@ -24,6 +24,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
@@ -84,7 +85,10 @@ fun SectionTitle(
     onPlayAllClick: (() -> Unit)? = null,
     onShuffleClick: (() -> Unit)? = null,
     isWide: Boolean = false,
+    titleColor: Color? = null,
+    iconTiles: Boolean = false,
 ) {
+    val resolvedTitleColor = titleColor ?: MaterialTheme.colorScheme.primary
     val titleStyle = if (isWide) MaterialTheme.typography.headlineMediumEmphasized else MaterialTheme.typography.headlineSmallEmphasized
     val rowHeight = if (isWide || label != null) 60.dp else 50.dp
 
@@ -138,7 +142,7 @@ fun SectionTitle(
                 style = titleStyle,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
-                color = MaterialTheme.colorScheme.primary,
+                color = resolvedTitleColor,
             )
         }
 
@@ -158,6 +162,7 @@ fun SectionTitle(
                     icon = MetrolistIcons.Outlined.ChevronRight,
                     contentDescription = null,
                     isWide = isWide,
+                    iconTiles = iconTiles,
                 )
             }
         } else if (onShuffleClick != null) {
@@ -166,6 +171,7 @@ fun SectionTitle(
                 contentDescription = shuffleLabel,
                 onClick = onShuffleClick,
                 isWide = isWide,
+                iconTiles = iconTiles,
             )
         } else if (onPlayAllClick != null) {
             SectionActionButton(
@@ -173,6 +179,7 @@ fun SectionTitle(
                 contentDescription = playAllLabel,
                 onClick = onPlayAllClick,
                 isWide = isWide,
+                iconTiles = iconTiles,
             )
         }
     }
@@ -184,9 +191,13 @@ private fun SectionActionButton(
     contentDescription: String?,
     onClick: (() -> Unit)? = null,
     isWide: Boolean = false,
+    iconTiles: Boolean = false,
 ) {
     val boxSize = if (isWide) 56.dp else 48.dp
-    val surfaceSize = Modifier.size(40.dp, 32.dp)
+    val surfaceSize = if (iconTiles) Modifier.size(36.dp) else Modifier.size(40.dp, 32.dp)
+    val surfaceShape = if (iconTiles) RoundedCornerShape(12.dp) else RoundedCornerShape(100.dp)
+    val surfaceColor = if (iconTiles) MaterialTheme.colorScheme.surfaceContainerHighest else MaterialTheme.colorScheme.primary
+    val iconTint = if (iconTiles) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onPrimary
     val iconSize = 20.dp
 
     Box(
@@ -198,7 +209,7 @@ private fun SectionActionButton(
                 Icon(
                     imageVector = icon,
                     contentDescription = contentDescription,
-                    tint = MaterialTheme.colorScheme.onPrimary,
+                    tint = iconTint,
                     modifier = Modifier.size(iconSize),
                 )
             }
@@ -206,16 +217,16 @@ private fun SectionActionButton(
         if (onClick != null) {
             Surface(
                 modifier = surfaceSize,
-                shape = RoundedCornerShape(100.dp),
-                color = MaterialTheme.colorScheme.primary,
+                shape = surfaceShape,
+                color = surfaceColor,
                 onClick = onClick,
                 content = content,
             )
         } else {
             Surface(
                 modifier = surfaceSize,
-                shape = RoundedCornerShape(100.dp),
-                color = MaterialTheme.colorScheme.primary,
+                shape = surfaceShape,
+                color = surfaceColor,
                 content = content,
             )
         }

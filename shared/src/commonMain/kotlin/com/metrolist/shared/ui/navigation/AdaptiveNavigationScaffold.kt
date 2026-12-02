@@ -294,6 +294,7 @@ fun <T> AdaptiveNavigationScaffold(
     onFloatingNavigationOccupiedHeightChanged: (Dp) -> Unit = {},
     navigationSuiteType: NavigationSuiteType = layout.navigationSuiteType,
     navigationSuiteColors: NavigationSuiteColors = NavigationSuiteDefaults.colors(),
+    iconTiles: Boolean = false,
     containerColor: Color = Color.Transparent,
     navigationItemVerticalArrangement: Arrangement.Vertical = Arrangement.Top,
     itemModifier: @Composable (T) -> Modifier = { Modifier },
@@ -315,18 +316,30 @@ fun <T> AdaptiveNavigationScaffold(
                 selected = selected,
                 onClick = { onSelect(item.key) },
                 icon = {
-                    AnimatedContent(
-                        targetState = selected,
-                        transitionSpec = {
-                            (fadeIn() + scaleIn(initialScale = 0.8f)) togetherWith
-                                (fadeOut() + scaleOut(targetScale = 0.8f))
-                        },
-                        contentKey = { it },
-                    ) { isSelected ->
-                        Icon(
-                            imageVector = if (isSelected) item.selectedIcon else item.icon,
-                            contentDescription = null,
-                        )
+                    NavigationIconTile(iconTiles = iconTiles, selected = selected) {
+                        AnimatedContent(
+                            targetState = selected,
+                            transitionSpec = {
+                                (fadeIn() + scaleIn(initialScale = 0.8f)) togetherWith
+                                    (fadeOut() + scaleOut(targetScale = 0.8f))
+                            },
+                            contentKey = { it },
+                        ) { isSelected ->
+                            Icon(
+                                imageVector = if (isSelected) item.selectedIcon else item.icon,
+                                contentDescription = null,
+                                tint =
+                                    if (iconTiles) {
+                                        if (isSelected) {
+                                            MaterialTheme.colorScheme.onPrimaryContainer
+                                        } else {
+                                            MaterialTheme.colorScheme.onSurfaceVariant
+                                        }
+                                    } else {
+                                        LocalContentColor.current
+                                    },
+                            )
+                        }
                     }
                 },
                 label = { Text(item.label, fontFamily = MaterialTheme.typography.labelLarge.fontFamily) },
@@ -412,6 +425,7 @@ fun <T> AdaptiveNavigationScaffold(
                                 separateKey = floatingSeparateKey,
                                 itemModifier = itemModifier,
                                 onBarHeightChanged = onFloatingNavigationHeightChanged,
+                                iconTiles = iconTiles,
                             )
                         }
                     }
@@ -425,6 +439,7 @@ fun <T> AdaptiveNavigationScaffold(
                         containerColor = containerColor,
                         itemModifier = itemModifier,
                         navigationSuiteType = navigationSuiteType,
+                        iconTiles = iconTiles,
                     )
                 }
             }
@@ -667,6 +682,7 @@ private fun <T> ColumnScope.SlimNavigationBar(
     containerColor: Color,
     itemModifier: @Composable (T) -> Modifier,
     navigationSuiteType: NavigationSuiteType,
+    iconTiles: Boolean,
 ) {
     AnimatedVisibility(
         visible = navigationVisible,
@@ -688,6 +704,7 @@ private fun <T> ColumnScope.SlimNavigationBar(
             containerColor = containerColor,
             itemModifier = itemModifier,
             isCompact = navigationSuiteType == NavigationSuiteType.ShortNavigationBarCompact,
+            iconTiles = iconTiles,
         )
     }
 }
@@ -701,6 +718,7 @@ private fun <T> SlimNavigationBarContent(
     containerColor: Color,
     itemModifier: @Composable (T) -> Modifier,
     isCompact: Boolean,
+    iconTiles: Boolean,
 ) {
     ShortNavigationBar(
         modifier =
@@ -723,10 +741,22 @@ private fun <T> SlimNavigationBarContent(
                 selected = selected,
                 onClick = { onSelect(item.key) },
                 icon = {
-                    Icon(
-                        imageVector = if (selected) item.selectedIcon else item.icon,
-                        contentDescription = item.label,
-                    )
+                    NavigationIconTile(iconTiles = iconTiles, selected = selected) {
+                        Icon(
+                            imageVector = if (selected) item.selectedIcon else item.icon,
+                            contentDescription = item.label,
+                            tint =
+                                if (iconTiles) {
+                                    if (selected) {
+                                        MaterialTheme.colorScheme.onPrimaryContainer
+                                    } else {
+                                        MaterialTheme.colorScheme.onSurfaceVariant
+                                    }
+                                } else {
+                                    LocalContentColor.current
+                                },
+                        )
+                    }
                 },
                 label = null,
                 iconPosition =

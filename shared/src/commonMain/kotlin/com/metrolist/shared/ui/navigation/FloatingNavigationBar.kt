@@ -27,6 +27,7 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -41,6 +42,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
@@ -66,6 +68,7 @@ internal fun <T> FloatingNavigation(
     separateKey: T?,
     itemModifier: @Composable (T) -> Modifier,
     onBarHeightChanged: (Dp) -> Unit,
+    iconTiles: Boolean,
     modifier: Modifier = Modifier,
 ) {
     val density = LocalDensity.current
@@ -89,6 +92,7 @@ internal fun <T> FloatingNavigation(
             onSelect = onSelect,
             separateKey = separateKey,
             itemModifier = itemModifier,
+            iconTiles = iconTiles,
             modifier =
                 Modifier.onSizeChanged { size ->
                     onBarHeightChanged(with(density) { size.height.toDp() })
@@ -104,6 +108,7 @@ private fun <T> FloatingNavigationBar(
     onSelect: (T) -> Unit,
     separateKey: T?,
     itemModifier: @Composable (T) -> Modifier,
+    iconTiles: Boolean,
     modifier: Modifier = Modifier,
 ) {
     val pillItems = items.filter { it.key != separateKey }
@@ -136,6 +141,7 @@ private fun <T> FloatingNavigationBar(
                         selected = item.key == selectedKey,
                         onClick = { onSelect(item.key) },
                         modifier = itemModifier(item.key),
+                        iconTiles = iconTiles,
                     )
                 }
             }
@@ -154,16 +160,18 @@ private fun <T> FloatingNavigationBar(
             Surface(
                 onClick = { onSelect(separateItem.key) },
                 modifier = Modifier.size(FloatingBarHeight).then(itemModifier(separateItem.key)),
-                shape = CircleShape,
+                shape = if (iconTiles) RoundedCornerShape(18.dp) else CircleShape,
                 color = container,
                 contentColor = content,
                 shadowElevation = FloatingBarShadow,
             ) {
                 Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
-                    Icon(
-                        imageVector = if (selected) separateItem.selectedIcon else separateItem.icon,
-                        contentDescription = separateItem.label,
-                    )
+                    NavigationIconTile(iconTiles = iconTiles, selected = selected) {
+                        Icon(
+                            imageVector = if (selected) separateItem.selectedIcon else separateItem.icon,
+                            contentDescription = separateItem.label,
+                        )
+                    }
                 }
             }
         }
@@ -175,6 +183,7 @@ private fun <T> FloatingNavigationItem(
     item: AdaptiveNavigationItem<T>,
     selected: Boolean,
     onClick: () -> Unit,
+    iconTiles: Boolean,
     modifier: Modifier = Modifier,
 ) {
     val indicator by animateColorAsState(
@@ -202,14 +211,25 @@ private fun <T> FloatingNavigationItem(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.Center,
     ) {
-        AnimatedVisibility(
-            visible = selected,
-            enter = fadeIn() + expandHorizontally(spring(dampingRatio = 0.9f, stiffness = 700f)),
-            exit = fadeOut() + shrinkHorizontally(spring(dampingRatio = 0.9f, stiffness = 700f)),
-        ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(imageVector = item.selectedIcon, contentDescription = null, tint = contentColor)
-                Spacer(Modifier.width(8.dp))
+        if (iconTiles) {
+            NavigationIconTile(selected = selected) {
+                Icon(
+                    imageVector = if (selected) item.selectedIcon else item.icon,
+                    contentDescription = null,
+                    tint = if (selected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface,
+                )
+            }
+            Spacer(Modifier.width(8.dp))
+        } else {
+            AnimatedVisibility(
+                visible = selected,
+                enter = fadeIn() + expandHorizontally(spring(dampingRatio = 0.9f, stiffness = 700f)),
+                exit = fadeOut() + shrinkHorizontally(spring(dampingRatio = 0.9f, stiffness = 700f)),
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(imageVector = item.selectedIcon, contentDescription = null, tint = contentColor)
+                    Spacer(Modifier.width(8.dp))
+                }
             }
         }
         Text(
@@ -220,5 +240,33 @@ private fun <T> FloatingNavigationItem(
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
+    }
+}
+
+@Composable
+internal fun NavigationIconTile(
+    selected: Boolean,
+    iconTiles: Boolean = true,
+    content: @Composable () -> Unit,
+) {
+    Box(
+        modifier =
+            if (iconTiles) {
+                Modifier
+                    .size(36.dp)
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(
+                        if (selected) {
+                            MaterialTheme.colorScheme.primaryContainer
+                        } else {
+                            Color.Black.copy(alpha = 0.72f)
+                        },
+                    )
+            } else {
+                Modifier
+            },
+        contentAlignment = Alignment.Center,
+    ) {
+        content()
     }
 }

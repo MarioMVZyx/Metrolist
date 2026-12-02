@@ -214,6 +214,7 @@ fun HomeContent(
     header: (LazyListScope.() -> Unit)? = null,
     shelfCache: HomeShelfCache? = null,
     onPlaySongs: ((List<SongItem>) -> Unit)? = null,
+    brandStyle: Boolean = false,
 ) {
     val activeSongId =
         remember(currentSongId) {
@@ -230,7 +231,14 @@ fun HomeContent(
             state = listState,
             modifier = Modifier.fillMaxSize().nestedScroll(paginationScrollConnection).desktopArrowScroll(listState),
             contentPadding = contentPadding,
-            verticalArrangement = Arrangement.spacedBy(if (isWide) 16.dp else 8.dp),
+            verticalArrangement =
+                Arrangement.spacedBy(
+                    when {
+                        isWide -> 16.dp
+                        brandStyle -> 12.dp
+                        else -> 8.dp
+                    },
+                ),
         ) {
             header?.invoke(this)
 
@@ -258,6 +266,7 @@ fun HomeContent(
                 isLandscape = isLandscape,
                 speedDialSurpriseAtEndOfFirstPage = speedDialSurpriseAtEndOfFirstPage,
                 isWide = isWide,
+                brandStyle = brandStyle,
             )
 
             if (uiState.isContentLoading || uiState.isLoadingMore) {
@@ -411,6 +420,7 @@ fun LazyListScope.renderHomeShelves(
     speedDialSurpriseAtEndOfFirstPage: Boolean = false,
     isWide: Boolean = false,
     onPlaySongs: ((List<SongItem>) -> Unit)? = null,
+    brandStyle: Boolean = false,
 ) {
     shelves.forEach { shelf ->
         shelf.chipTitle?.let { title ->
@@ -434,8 +444,18 @@ fun LazyListScope.renderHomeShelves(
                         Spacer(Modifier.height(16.dp))
                         Text(
                             title,
-                            style = MaterialTheme.typography.headlineLarge.copy(fontWeight = FontWeight.Bold),
-                            color = MaterialTheme.colorScheme.primary,
+                            style =
+                                if (brandStyle) {
+                                    MaterialTheme.typography.headlineMediumEmphasized
+                                } else {
+                                    MaterialTheme.typography.headlineLarge.copy(fontWeight = FontWeight.Bold)
+                                },
+                            color =
+                                if (brandStyle) {
+                                    MaterialTheme.colorScheme.onSurface
+                                } else {
+                                    MaterialTheme.colorScheme.primary
+                                },
                         )
                     }
                 }
@@ -462,6 +482,7 @@ fun LazyListScope.renderHomeShelves(
                             isItemEnabled,
                             isWide,
                             onPlaySongs,
+                            brandStyle,
                         )
                     }
                 }
@@ -537,6 +558,7 @@ fun LazyListScope.renderHomeShelves(
                             isLandscape = isLandscape,
                             speedDialSurpriseAtEndOfFirstPage = speedDialSurpriseAtEndOfFirstPage,
                             isWide = isWide,
+                            brandStyle = brandStyle,
                         )
                     }
                 }
@@ -570,6 +592,7 @@ internal fun DefaultHomeShelf(
     speedDialSurpriseAtEndOfFirstPage: Boolean = false,
     isWide: Boolean = false,
     onPlaySongs: ((List<SongItem>) -> Unit)? = null,
+    brandStyle: Boolean = false,
 ) {
     val isVideoShelf = shelf.style != HomeShelfStyle.SPEED_DIAL && !shelf.compactRows && shelf.items.isVideoShelf()
     Column(Modifier.fillMaxWidth()) {
@@ -583,6 +606,7 @@ internal fun DefaultHomeShelf(
             isItemEnabled,
             isWide,
             onPlaySongs,
+            brandStyle,
         )
 
         if (isVideoShelf) {
@@ -685,6 +709,7 @@ private fun HomeShelfHeader(
     isItemEnabled: (YTItem) -> Boolean,
     isWide: Boolean,
     onPlaySongs: ((List<SongItem>) -> Unit)?,
+    brandStyle: Boolean,
 ) {
     val songs = shelf.items.filterIsInstance<SongItem>().filter(isItemEnabled)
     val isLibraryAlbums = shelf.headerAction == HomeShelfHeaderAction.LIBRARY && shelf.browseId?.startsWith("FEmusic_library") == true
@@ -695,6 +720,13 @@ private fun HomeShelfHeader(
         isArtistEndpoint = shelf.headerArtistId != null,
         artworkSeed = shelf.headerArtistId.orEmpty(),
         modifier = Modifier.padding(horizontal = if (isWide) 24.dp else 16.dp),
+        titleColor =
+            if (brandStyle) {
+                MaterialTheme.colorScheme.onSurface
+            } else {
+                MaterialTheme.colorScheme.primary
+            },
+        iconTiles = brandStyle,
         onClick =
             if (shelf.items.isNotEmpty() || shelf.headerAction == HomeShelfHeaderAction.BROWSE || isLibraryAlbums) {
                 when (shelf.headerNavigationAction(onLocalShelfClick != null)) {

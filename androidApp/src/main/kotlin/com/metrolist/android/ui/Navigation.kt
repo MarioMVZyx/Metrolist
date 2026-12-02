@@ -213,6 +213,7 @@ fun MetrolistNavigationScaffold(
                 navigationBarContainerColor = Color.Transparent,
                 navigationRailContainerColor = Color.Transparent,
             ),
+        iconTiles = true,
         containerColor = Color.Transparent,
         isSidebarExpanded = false,
         isSidebarExpandable = false,
