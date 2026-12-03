@@ -123,34 +123,6 @@ object HomeShelfBuilder {
                 }
             }
 
-            if (isVisible("keep_listening", text.keepListening)) {
-                val listenAgainSection =
-                    state.data?.firstOrNull { section ->
-                        section.browseId?.startsWith("FEmusic_listen_again") == true && section.items.any { it is SongItem }
-                    }
-                val uniqueKeepListening =
-                    (
-                        state.keepListening +
-                            state.sections.filter { it.browseId?.startsWith("FEmusic_listen_again") == true }.flatMap { it.items }
-                    ).distinctBy(::canonicalHomeItemId)
-                        .filterNot { canonicalHomeItemId(it) in seenItemKeys }
-                if (uniqueKeepListening.size >= MIN_KEEP_LISTENING_ITEMS && seenShelfTitles.add(text.keepListening.trim().lowercase())) {
-                    seenItemKeys += uniqueKeepListening.map(::canonicalHomeItemId)
-                    add(
-                        HomeShelf(
-                            key = "keep_listening",
-                            title = text.keepListening,
-                            items = uniqueKeepListening,
-                            style = HomeShelfStyle.CAROUSEL,
-                            headerAction =
-                                if (listenAgainSection != null) HomeShelfHeaderAction.BROWSE else HomeShelfHeaderAction.LOCAL,
-                            browseId = listenAgainSection?.browseId,
-                            params = listenAgainSection?.params,
-                        ),
-                    )
-                }
-            }
-
             if (isVisible("quick_picks", text.quickPicks)) {
                 val uniqueQuickPicks =
                     state.quickPicks
@@ -185,6 +157,34 @@ object HomeShelfBuilder {
                             items = uniqueRecommendations,
                             style = HomeShelfStyle.CAROUSEL,
                             headerAction = HomeShelfHeaderAction.PLAY_ALL,
+                        ),
+                    )
+                }
+            }
+
+            if (isVisible("keep_listening", text.keepListening)) {
+                val listenAgainSection =
+                    state.data?.firstOrNull { section ->
+                        section.browseId?.startsWith("FEmusic_listen_again") == true && section.items.any { it is SongItem }
+                    }
+                val uniqueKeepListening =
+                    (
+                        state.keepListening +
+                            state.sections.filter { it.browseId?.startsWith("FEmusic_listen_again") == true }.flatMap { it.items }
+                    ).distinctBy(::canonicalHomeItemId)
+                        .filterNot { canonicalHomeItemId(it) in seenItemKeys }
+                if (uniqueKeepListening.size >= MIN_KEEP_LISTENING_ITEMS && seenShelfTitles.add(text.keepListening.trim().lowercase())) {
+                    seenItemKeys += uniqueKeepListening.map(::canonicalHomeItemId)
+                    add(
+                        HomeShelf(
+                            key = "keep_listening",
+                            title = text.keepListening,
+                            items = uniqueKeepListening,
+                            style = HomeShelfStyle.CAROUSEL,
+                            headerAction =
+                                if (listenAgainSection != null) HomeShelfHeaderAction.BROWSE else HomeShelfHeaderAction.LOCAL,
+                            browseId = listenAgainSection?.browseId,
+                            params = listenAgainSection?.params,
                         ),
                     )
                 }

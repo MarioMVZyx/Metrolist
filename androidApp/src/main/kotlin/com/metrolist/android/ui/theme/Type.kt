@@ -6,9 +6,11 @@
 package com.metrolist.android.ui.theme
 
 import android.content.Context
+import android.graphics.Typeface
 import androidx.compose.material3.Typography
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.produceState
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontFamily
@@ -29,19 +31,31 @@ fun getAppTypography(): Typography {
     val font by produceState<FontFamily>(FontFamily.Default, appFont, customFontFile, activeFontId) {
         value = withContext(Dispatchers.IO) { resolveFontFamily(context, appFont, customFontFile, activeFontId) }
     }
+    val headingFont =
+        remember(appFont, customFontFile, activeFontId, font) {
+            if (
+                appFont == FontOption.SYSTEM &&
+                    customFontFile.isBlank() &&
+                    (activeFontId.isBlank() || activeFontId == QuickFontManager.SYSTEM_ID)
+            ) {
+                FontFamily(Typeface.create("sans-serif-rounded", Typeface.NORMAL))
+            } else {
+                font
+            }
+        }
     val typography = MetrolistTypography()
 
     return Typography(
         fontFamily = font,
-        displayLarge = typography.displayLarge.copy(fontFamily = font),
-        displayMedium = typography.displayMedium.copy(fontFamily = font),
-        displaySmall = typography.displaySmall.copy(fontFamily = font),
-        headlineLarge = typography.headlineLarge.copy(fontFamily = font),
-        headlineMedium = typography.headlineMedium.copy(fontFamily = font),
-        headlineSmall = typography.headlineSmall.copy(fontFamily = font),
-        titleLarge = typography.titleLarge.copy(fontFamily = font),
-        titleMedium = typography.titleMedium.copy(fontFamily = font),
-        titleSmall = typography.titleSmall.copy(fontFamily = font),
+        displayLarge = typography.displayLarge.copy(fontFamily = headingFont),
+        displayMedium = typography.displayMedium.copy(fontFamily = headingFont),
+        displaySmall = typography.displaySmall.copy(fontFamily = headingFont),
+        headlineLarge = typography.headlineLarge.copy(fontFamily = headingFont),
+        headlineMedium = typography.headlineMedium.copy(fontFamily = headingFont),
+        headlineSmall = typography.headlineSmall.copy(fontFamily = headingFont),
+        titleLarge = typography.titleLarge.copy(fontFamily = headingFont),
+        titleMedium = typography.titleMedium.copy(fontFamily = headingFont),
+        titleSmall = typography.titleSmall.copy(fontFamily = headingFont),
         bodyLarge = typography.bodyLarge.copy(fontFamily = font),
         bodyMedium = typography.bodyMedium.copy(fontFamily = font),
         bodySmall = typography.bodySmall.copy(fontFamily = font),

@@ -1,32 +1,42 @@
 package com.metrolist.android.ui
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.waitForUpOrCancellation
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteDefaults
 import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteType
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.customActions
@@ -153,6 +163,29 @@ fun MetrolistNavigationScaffold(
     val hapticManager = rememberMetrolistHaptics()
     val scope = rememberCoroutineScope()
     var suppressSearchClick by remember { mutableStateOf(false) }
+    val scrollTintOffset = remember { mutableFloatStateOf(0f) }
+    val density = LocalDensity.current
+    val maximumTintOffset = with(density) { 450.dp.toPx() }
+    val maximumGradientHeight = with(density) { 900.dp.toPx() }
+    val scrollTintConnection =
+        remember(maximumTintOffset) {
+            object : NestedScrollConnection {
+                override fun onPostScroll(
+                    consumed: Offset,
+                    available: Offset,
+                    source: NestedScrollSource,
+                ): Offset {
+                    scrollTintOffset.floatValue =
+                        (scrollTintOffset.floatValue - consumed.y).coerceIn(0f, maximumTintOffset)
+                    return Offset.Zero
+                }
+            }
+        }
+    LaunchedEffect(navigationState.currentRoute) {
+        scrollTintOffset.floatValue = 0f
+    }
+    val backgroundColor = MaterialTheme.colorScheme.background
+    val accentColor = MaterialTheme.colorScheme.primary
     val recognizeNearbyMusic = stringResource(Res.string.recognize_nearby_music)
     val usesNavigationRail = !navigationSuiteType.isNavigationBar
     val itemFocusRequesters = remember(screens) { screens.map { FocusRequester() } }
@@ -202,7 +235,30 @@ fun MetrolistNavigationScaffold(
                 if (shouldScrollToTop) onScrollToTop(screen)
             }
         },
-        modifier = modifier.background(containerColor),
+        modifier =
+            modifier
+                .nestedScroll(scrollTintConnection)
+                .drawWithCache {
+                    val gradientHeight = size.height.coerceAtMost(maximumGradientHeight)
+                    val brush =
+                        Brush.verticalGradient(
+                            colorStops =
+                                arrayOf(
+                                    0f to backgroundColor,
+                                    0.5f to accentColor,
+                                    1f to backgroundColor,
+                                ),
+                            startY = -gradientHeight / 2f,
+                            endY = gradientHeight / 2f,
+                        )
+                    onDrawBehind {
+                        drawRect(backgroundColor)
+                        val scrollOffset = scrollTintOffset.floatValue.coerceAtMost(gradientHeight / 2f)
+                        withTransform({ translate(top = scrollOffset) }) {
+                            drawRect(brush)
+                        }
+                    }
+                },
         navigationVisible = navigationVisible,
         floatingNavigation = useFloatingNavigation,
         onFloatingNavigationOccupiedHeightChanged = onFloatingNavigationOccupiedHeightChanged,
@@ -254,8 +310,8 @@ fun MetrolistNavigationScaffold(
 private fun floatingNavigationItems(): List<Screen> =
     buildList {
         if (Settings.shared.showBottomNavHome) add(Screen.Home)
-        if (Settings.shared.showBottomNavLibrary) add(Screen.Library)
         if (Settings.shared.showBottomNavSearch) add(Screen.Search)
+        if (Settings.shared.showBottomNavLibrary) add(Screen.Library)
         if (isEmpty()) add(Screen.EasterEgg)
     }
 
