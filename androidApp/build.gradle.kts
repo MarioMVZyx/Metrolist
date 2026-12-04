@@ -326,6 +326,7 @@ android {
         }
         debug {
             applicationIdSuffix = ".debug"
+            buildConfigField("Boolean", "UPDATER_ENABLED", "false")
             manifestPlaceholders["appLabel"] = "ZyX"
         }
     }
